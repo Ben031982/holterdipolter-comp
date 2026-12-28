@@ -42,7 +42,7 @@ private:
 };
 
 //==============================================================================
-// Die 16 Kurven als anklickbare Miniaturen
+// Die 17 Kurven als anklickbare Miniaturen
 class CurveThumbs : public juce::Component
 {
 public:

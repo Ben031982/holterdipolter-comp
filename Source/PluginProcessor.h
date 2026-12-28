@@ -36,7 +36,7 @@ public:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 
     juce::AudioProcessorValueTreeState apvts;
-    CurveBank curves;            // die 16 editierbaren Kurven
+    CurveBank curves;            // die 17 editierbaren Kurven
 
     // Fuer die Anzeige im Editor
     std::atomic<float> uiPhase { 1.0f };

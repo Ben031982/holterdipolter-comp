@@ -44,7 +44,7 @@ Diesen Ordner nach `C:\Program Files\Common Files\VST3\` kopieren und in Ableton
 
 ## Kurven editieren
 
-Die 16 Slots werden ueber die Miniaturen unter der grossen Kurve ausgewaehlt (keine Namen).
+Die 17 Kurven (die letzte ist der Schranz-Groove) werden ueber die Miniaturen unter der grossen Kurve ausgewaehlt (keine Namen).
 Jeder Slot ist frei editierbar und wird mit dem Projekt/Preset gespeichert.
 
 - Punkt ziehen: verschieben (erster und letzter Punkt nur in der Hoehe)

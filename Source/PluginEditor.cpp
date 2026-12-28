@@ -435,7 +435,7 @@ CurveThumbs::CurveThumbs (HolterdipolterAudioProcessor& p)
 
 juce::Rectangle<float> CurveThumbs::cellBounds (int index) const
 {
-    const int   cols = CurveBank::numSlots / 2;
+    const int   cols = (CurveBank::numSlots + 1) / 2;
     const float gap  = 6.0f;
     const float w    = ((float) getWidth()  - gap * (float) (cols - 1)) / (float) cols;
     const float h    = ((float) getHeight() - gap) / 2.0f;

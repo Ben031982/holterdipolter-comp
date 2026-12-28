@@ -113,12 +113,53 @@ inline std::vector<CurvePoint> presetPoints (const CurveShape& s)
 }
 
 //==============================================================================
-// Haelt die 16 editierbaren Kurven. Die Punkte werden nur ausserhalb des
-// Audio-Threads angefasst; der Audio-Thread liest eine vorberechnete Tabelle.
+// Schranz-Groove: aus einer Aufnahme gemessener Pegelverlauf ueber einen Schlag.
+// 24 Stuetzpunkte in dB an Position (Index + 0,5) / 24, Phase 0 = Kick.
+// Zwei Akzente: Offbeat bei 0,52 (Index 12) und ein zweiter bei 0,81 (Index 19).
+inline constexpr std::array<float, 24> kGrooveDb {{
+     -9.4f, -17.5f, -19.1f, -18.2f, -18.1f, -14.4f, -11.1f, -12.3f,
+    -10.4f, -10.3f,  -8.1f,  -5.9f,   0.0f,  -3.0f,  -4.2f,  -7.0f,
+     -9.7f, -10.4f,  -3.3f,  -1.5f, -10.8f,  -9.7f, -13.7f, -11.5f
+}};
+
+inline std::vector<CurvePoint> groovePoints()
+{
+    const auto n = kGrooveDb.size();
+    const auto toGain = [] (float dB) { return std::pow (10.0f, dB / 20.0f); };
+
+    // Das Format braucht Punkte bei Phase 0 und 1. Beide liegen auf der dB-Geraden
+    // vom letzten zurueck zum ersten Stuetzpunkt, die Naht ist damit sprungfrei.
+    const float seam = toGain (0.5f * (kGrooveDb.back() + kGrooveDb.front()));
+
+    std::vector<CurvePoint> pts;
+    pts.reserve (n + 2);
+    pts.push_back ({ 0.0f, seam, 0.0f });
+
+    for (size_t i = 0; i < n; ++i)
+        pts.push_back ({ ((float) i + 0.5f) / (float) n, toGain (kGrooveDb[i]), 0.0f });
+
+    pts.push_back ({ 1.0f, seam, 0.0f });
+
+    // Eine Gerade in dB ist in Gain leicht gebogen. Die Biegung wird so gewaehlt,
+    // dass die Segmentmitte exakt auf der dB-Geraden liegt.
+    for (size_t i = 0; i + 1 < pts.size(); ++i)
+    {
+        const float exponent = std::log2 (1.0f + std::sqrt (pts[i + 1].y / pts[i].y));
+        pts[i].tension = std::log (exponent) / std::log (8.0f);
+    }
+
+    return pts;
+}
+
+//==============================================================================
+// Haelt die 17 editierbaren Kurven (die letzte ist der Schranz-Groove). Die Punkte
+// werden nur ausserhalb des Audio-Threads angefasst; der Audio-Thread liest eine
+// vorberechnete Tabelle.
 class CurveBank
 {
 public:
-    static constexpr int numSlots  = 16;
+    static constexpr int numSlots   = (int) kCurves.size() + 1;
+    static constexpr int grooveSlot = numSlots - 1;
     static constexpr int tableSize = 2048;
 
     CurveBank()
@@ -163,7 +204,9 @@ public:
 
     void resetSlot (int slot)
     {
-        if (slot >= 0 && slot < numSlots)
+        if (slot == grooveSlot)
+            setPoints (slot, groovePoints());
+        else if (slot >= 0 && slot < grooveSlot)
             setPoints (slot, presetPoints (kCurves[(size_t) slot]));
     }
 
@@ -187,6 +230,10 @@ public:
     void fromString (const juce::String& text)
     {
         auto slots = juce::StringArray::fromTokens (text, "|", "");
+
+        // Zustaende bis v0.1.0 enthalten nur 16 Slots
+        if (slots.size() <= grooveSlot)
+            resetSlot (grooveSlot);
 
         for (int s = 0; s < juce::jmin (numSlots, slots.size()); ++s)
         {
